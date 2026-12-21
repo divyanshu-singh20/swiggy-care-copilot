@@ -1,0 +1,62 @@
+{
+  "scan": [
+    {
+      "K": 2,
+      "inertia": 1473.6338187936458,
+      "silhouette": 0.533693634600105
+    },
+    {
+      "K": 3,
+      "inertia": 465.90614696872956,
+      "silhouette": 0.7000485932943705
+    },
+    {
+      "K": 4,
+      "inertia": 362.4479888183147,
+      "silhouette": 0.582470363717963
+    },
+    {
+      "K": 5,
+      "inertia": 305.23305133740655,
+      "silhouette": 0.5776518028426305
+    },
+    {
+      "K": 6,
+      "inertia": 260.35046793460873,
+      "silhouette": 0.4918570608355842
+    }
+  ],
+  "profile": [
+    {
+      "segment": 0,
+      "name": "New Occasionals",
+      "customers": 366,
+      "mean_orders_last_90d": 2.221311475409836,
+      "mean_avg_order_value_inr": 325.948087431694,
+      "mean_customer_tenure_days": 60.986338797814206,
+      "order_refund_rate_pct": 11.407407407407408,
+      "orders": 675
+    },
+    {
+      "segment": 1,
+      "name": "Loyal Regulars",
+      "customers": 412,
+      "mean_orders_last_90d": 14.004854368932039,
+      "mean_avg_order_value_inr": 278.5849514563107,
+      "mean_customer_tenure_days": 704.5728155339806,
+      "order_refund_rate_pct": 9.904030710172746,
+      "orders": 2605
+    },
+    {
+      "segment": 2,
+      "name": "Premium Planners",
+      "customers": 270,
+      "mean_orders_last_90d": 5.122222222222222,
+      "mean_avg_order_value_inr": 740.0037037037036,
+      "mean_customer_tenure_days": 510.9925925925926,
+      "order_refund_rate_pct": 12.777777777777777,
+      "orders": 720
+    }
+  ],
+  "n_customers": 1048
+}

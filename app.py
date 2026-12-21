@@ -4,16 +4,39 @@ Start:  uvicorn app:app --host 127.0.0.1 --port 8000
 """
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field, field_validator
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.agent import run_agent
 from src.memory import Memory
 from src.predict import DEFAULT_VERSION, RISK_THRESHOLD, load_model, predict_one
 from src.text import classify_ticket
 
-app = FastAPI(title="Swiggy Care Copilot", version="1.0")
+app = FastAPI(title="Swiggy Care Copilot", version="1.0",
+              description="Refund-risk scoring (/predict-risk: a full order), ticket routing (/triage: ticket text) "
+                          "and the care agent (/ask: a message and a session_id). Synthetic data, localhost only.")
 SESSIONS: dict = {}
+
+SAMPLE_ORDER = {"order_id": "ORD000266", "customer_id": "C0001", "order_date": "15-03-2026", "order_hour": 20,
+                "city": "Jaipur", "city_tier": "Tier-2", "cuisine_category": "Biryani", "membership_level": "Basic",
+                "payment_mode": "Wallet", "weather": "Rain", "items_count": 5, "order_value_inr": 650,
+                "delivery_distance_km": 6.2, "promised_eta_min": 30, "actual_delivery_min": 134,
+                "restaurant_rating": 3.2, "customer_age": 29, "customer_tenure_days": 40, "orders_last_90d": 2,
+                "avg_order_value_inr": 600}
+HINTS = {"/predict-risk": "This endpoint needs a full order (order_id, city, delivery minutes, rating, ...). "
+                          "To route ticket text use POST /triage; to chat with the agent use POST /ask.",
+         "/triage": 'This endpoint needs {"text": "<ticket text>"}.',
+         "/ask": 'This endpoint needs {"message": "<customer message>", "session_id": "<any id>"}.'}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    """Same 422 errors as FastAPI's default, plus a one-line hint about what the endpoint expects."""
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors()),
+                                                  "hint": HINTS.get(request.url.path, "")})
 
 
 class OrderIn(BaseModel):
@@ -41,9 +64,13 @@ class OrderIn(BaseModel):
     avg_order_value_inr: float = Field(gt=0)
     is_high_value_order: Optional[bool] = None
 
+    model_config = ConfigDict(json_schema_extra={"examples": [SAMPLE_ORDER]})
+
 
 class TicketIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"text": "my order has not arrived and it is late"}]})
 
     @field_validator("text")
     @classmethod
@@ -57,15 +84,18 @@ class AskIn(BaseModel):
     message: str = Field(max_length=2000)
     session_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
+    model_config = ConfigDict(json_schema_extra={"examples": [{"message": "My order ORD000266 was very late.",
+                                                               "session_id": "demo"}]})
 
-@app.get("/health")
+
+@app.get("/health", summary="Server status and loaded model version")
 def health():
     bundle = load_model(DEFAULT_VERSION)
     return {"status": "ok", "model_version": DEFAULT_VERSION, "model_type": bundle["name"],
             "risk_threshold": RISK_THRESHOLD}
 
 
-@app.post("/predict-risk")
+@app.post("/predict-risk", summary="Refund risk for ONE ORDER (full order JSON, not ticket text)")
 def predict_risk(order: OrderIn):
     data = order.model_dump()
     if data["is_high_value_order"] is None:
@@ -78,13 +108,13 @@ def predict_risk(order: OrderIn):
             "is_high_risk": p >= RISK_THRESHOLD, "model_version": DEFAULT_VERSION}
 
 
-@app.post("/triage")
+@app.post("/triage", summary="Route a TICKET TEXT to its category: {\"text\": ...}")
 def triage(ticket: TicketIn):
     category, confidence = classify_ticket(ticket.text)
     return {"category": category, "confidence": round(confidence, 4)}
 
 
-@app.post("/ask")
+@app.post("/ask", summary="Chat with the care agent: {\"message\": ..., \"session_id\": ...}")
 def ask(req: AskIn):
     mem = SESSIONS.setdefault(req.session_id, Memory())
     r = run_agent(req.message, mem)

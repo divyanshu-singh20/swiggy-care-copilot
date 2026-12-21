@@ -14,7 +14,7 @@ uvicorn app:app --host 127.0.0.1 --port 8000
 
 Times are wall-clock milliseconds measured by the client. The first call to each endpoint includes one-off loading (the risk model on the first /predict-risk, the MiniLM encoder and routing network on the first /triage); later calls show the warm latency.
 
-### GET /health -> HTTP 200 in 2.1 ms
+### GET /health -> HTTP 200 in 1.4 ms
 
 Response:
 
@@ -27,7 +27,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 95.5 ms
+### POST /predict-risk -> HTTP 200 in 111.8 ms
 
 Request:
 
@@ -69,7 +69,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 60.0 ms
+### POST /predict-risk -> HTTP 200 in 57.2 ms
 
 Request:
 
@@ -111,7 +111,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 422 in 1.3 ms
+### POST /predict-risk -> HTTP 422 in 1.6 ms
 
 Request:
 
@@ -182,11 +182,12 @@ Response:
         "gt": 0.0
       }
     }
-  ]
+  ],
+  "hint": "This endpoint needs a full order (order_id, city, delivery minutes, rating, ...). To route ticket text use POST /triage; to chat with the agent use POST /ask."
 }
 ```
 
-### POST /triage -> HTTP 200 in 3034.0 ms
+### POST /triage -> HTTP 200 in 4786.0 ms
 
 Request:
 
@@ -205,7 +206,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 200 in 11.8 ms
+### POST /triage -> HTTP 200 in 278.1 ms
 
 Request:
 
@@ -224,7 +225,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 422 in 1.4 ms
+### POST /triage -> HTTP 422 in 2.4 ms
 
 Request:
 
@@ -251,11 +252,12 @@ Response:
         "error": {}
       }
     }
-  ]
+  ],
+  "hint": "This endpoint needs {\"text\": \"<ticket text>\"}."
 }
 ```
 
-### POST /ask -> HTTP 200 in 104.8 ms
+### POST /ask -> HTTP 200 in 159.0 ms
 
 Request:
 
@@ -345,7 +347,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 39.3 ms
+### POST /ask -> HTTP 200 in 197.1 ms
 
 Request:
 
@@ -414,7 +416,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 24.7 ms
+### POST /ask -> HTTP 200 in 30.4 ms
 
 Request:
 
@@ -454,7 +456,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 422 in 6.5 ms
+### POST /ask -> HTTP 422 in 7.9 ms
 
 Request:
 
@@ -480,7 +482,8 @@ Response:
         "session_id": "demo-2"
       }
     }
-  ]
+  ],
+  "hint": "This endpoint needs {\"message\": \"<customer message>\", \"session_id\": \"<any id>\"}."
 }
 ```
 
@@ -488,10 +491,10 @@ Response:
 
 | mode | measured | ms per order |
 |---|---|---|
-| real-time `predict_one` (100 calls) | 5557.7 ms total | 55.577 |
-| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 99.8 ms total | 0.0250 |
+| real-time `predict_one` (100 calls) | 5722.6 ms total | 57.226 |
+| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 101.1 ms total | 0.0253 |
 
-Average time of one `predict_one` call: **55.577 ms**. One `predict_batch` call over all 4000 orders: **99.8 ms** (40067 orders per second). Agreement on 20 orders: largest in-memory difference 6.94e-18 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
+Average time of one `predict_one` call: **57.226 ms**. One `predict_batch` call over all 4000 orders: **101.1 ms** (39560 orders per second). Agreement on 20 orders: largest in-memory difference 5.55e-17 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
 
 Which mode fits which care use case:
 

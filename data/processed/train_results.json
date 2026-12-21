@@ -1,0 +1,274 @@
+{
+  "n_features": 41,
+  "features": [
+    "order_hour",
+    "items_count",
+    "order_value_inr",
+    "delivery_distance_km",
+    "promised_eta_min",
+    "actual_delivery_min",
+    "restaurant_rating",
+    "customer_age",
+    "customer_tenure_days",
+    "orders_last_90d",
+    "avg_order_value_inr",
+    "is_high_value_order",
+    "order_month",
+    "order_dayofweek",
+    "is_weekend",
+    "delay_min",
+    "delay_ratio",
+    "value_per_item",
+    "membership_level_code",
+    "city_tier_Metro",
+    "city_tier_Tier-2",
+    "cuisine_category_Biryani",
+    "cuisine_category_Chinese",
+    "cuisine_category_Desserts",
+    "cuisine_category_Fast Food",
+    "cuisine_category_North Indian",
+    "cuisine_category_South Indian",
+    "payment_mode_Card",
+    "payment_mode_Cash on Delivery",
+    "payment_mode_UPI",
+    "payment_mode_Wallet",
+    "weather_Clear",
+    "weather_Rain",
+    "distance_band_0-2km",
+    "distance_band_2-4km",
+    "distance_band_4-6km",
+    "distance_band_6-9km",
+    "distance_band_9-14km",
+    "segment_0",
+    "segment_1",
+    "segment_2"
+  ],
+  "split": {
+    "train": [
+      2858,
+      342
+    ],
+    "test": [
+      715,
+      85
+    ]
+  },
+  "always_no_refund_accuracy": 0.89375,
+  "untuned": {
+    "Logistic regression": {
+      "precision": 0.9,
+      "recall": 0.21176470588235294,
+      "f1": 0.34285714285714286,
+      "roc_auc": 0.7934183463595229,
+      "cm": [
+        [
+          713,
+          2
+        ],
+        [
+          67,
+          18
+        ]
+      ]
+    },
+    "Random forest": {
+      "precision": 0.9375,
+      "recall": 0.17647058823529413,
+      "f1": 0.297029702970297,
+      "roc_auc": 0.7306458247634717,
+      "cm": [
+        [
+          714,
+          1
+        ],
+        [
+          70,
+          15
+        ]
+      ]
+    },
+    "XGBoost": {
+      "precision": 0.72,
+      "recall": 0.21176470588235294,
+      "f1": 0.32727272727272727,
+      "roc_auc": 0.6998765939942412,
+      "cm": [
+        [
+          708,
+          7
+        ],
+        [
+          67,
+          18
+        ]
+      ]
+    }
+  },
+  "cv_untuned": {
+    "Logistic regression": {
+      "train_auc": 0.7931301895980913,
+      "cv_mean": 0.7674791144650971,
+      "cv_std": 0.029144909436908284
+    },
+    "Random forest": {
+      "train_auc": 1.0,
+      "cv_mean": 0.7360542285384174,
+      "cv_std": 0.015169704357620925
+    },
+    "XGBoost": {
+      "train_auc": 1.0,
+      "cv_mean": 0.7034324760010728,
+      "cv_std": 0.009998993237486155
+    }
+  },
+  "tuning": {
+    "Tuned random forest (GridSearchCV)": {
+      "best_params": {
+        "max_depth": 8,
+        "max_features": 0.5,
+        "min_samples_leaf": 20
+      },
+      "cv": 0.40730546680909824,
+      "test": {
+        "precision": 1.0,
+        "recall": 0.18823529411764706,
+        "f1": 0.31683168316831684,
+        "roc_auc": 0.7746606334841629,
+        "cm": [
+          [
+            715,
+            0
+          ],
+          [
+            69,
+            16
+          ]
+        ]
+      }
+    },
+    "Tuned XGBoost (RandomizedSearchCV)": {
+      "best_params": {
+        "colsample_bytree": 0.7962072844310213,
+        "learning_rate": 0.019290082543999547,
+        "max_depth": 4,
+        "min_child_weight": 7,
+        "n_estimators": 120,
+        "subsample": 0.7801997007878172
+      },
+      "cv": 0.40714373884023036,
+      "test": {
+        "precision": 1.0,
+        "recall": 0.21176470588235294,
+        "f1": 0.34951456310679613,
+        "roc_auc": 0.7848951048951048,
+        "cm": [
+          [
+            715,
+            0
+          ],
+          [
+            67,
+            18
+          ]
+        ]
+      }
+    }
+  },
+  "champion": "Tuned random forest (GridSearchCV)",
+  "threshold_costs": {
+    "0.2": 6555,
+    "0.3": 7080,
+    "0.4": 8070,
+    "0.5": 8280
+  },
+  "risk_threshold": 0.2,
+  "l1_removed": [
+    "order_value_inr",
+    "delivery_distance_km",
+    "promised_eta_min",
+    "actual_delivery_min",
+    "customer_age",
+    "customer_tenure_days",
+    "is_high_value_order",
+    "order_month",
+    "order_dayofweek",
+    "is_weekend",
+    "delay_ratio",
+    "value_per_item",
+    "membership_level_code",
+    "city_tier_Metro",
+    "city_tier_Tier-2",
+    "cuisine_category_North Indian",
+    "cuisine_category_South Indian",
+    "payment_mode_Card",
+    "payment_mode_Cash on Delivery",
+    "payment_mode_Wallet",
+    "weather_Clear",
+    "weather_Rain",
+    "distance_band_2-4km",
+    "distance_band_4-6km",
+    "segment_0",
+    "segment_1"
+  ],
+  "oob": 0.904375,
+  "fairness": {
+    "groups": {
+      "Metro": {
+        "n": 634,
+        "pos": 67,
+        "flag_rate": 0.11987381703470032,
+        "recall": 0.44776119402985076,
+        "precision": 0.39473684210526316
+      },
+      "Tier-2": {
+        "n": 166,
+        "pos": 18,
+        "flag_rate": 0.1927710843373494,
+        "recall": 0.5,
+        "precision": 0.28125
+      }
+    },
+    "gaps": {
+      "flag_rate": 0.07289726730264909,
+      "recall": 0.05223880597014924,
+      "precision": 0.11348684210526316
+    }
+  },
+  "v1": {
+    "name": "Logistic regression",
+    "precision": 0.9,
+    "recall": 0.21176470588235294,
+    "f1": 0.34285714285714286,
+    "roc_auc": 0.7934183463595229,
+    "cm": [
+      [
+        713,
+        2
+      ],
+      [
+        67,
+        18
+      ]
+    ]
+  },
+  "v2": {
+    "name": "Tuned random forest (GridSearchCV)",
+    "precision": 1.0,
+    "recall": 0.18823529411764706,
+    "f1": 0.31683168316831684,
+    "roc_auc": 0.7746606334841629,
+    "cm": [
+      [
+        715,
+        0
+      ],
+      [
+        69,
+        16
+      ]
+    ],
+    "f1_at_thr": 0.40414507772020725,
+    "recall_at_thr": 0.4588235294117647,
+    "precision_at_thr": 0.3611111111111111
+  }
+}

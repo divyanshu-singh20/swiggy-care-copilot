@@ -169,6 +169,8 @@ def main():
 
     from src.data import read_tickets
     from src.md import rows_to_md
+    # Use the functions from the importable module (not __main__) so the saved pipeline can be loaded anywhere.
+    from src.text import preprocess
 
     tk = read_tickets()
     texts = tk["ticket_text"].tolist()

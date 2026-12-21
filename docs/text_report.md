@@ -8,11 +8,13 @@ All numbers are printed by `python -m src.text` (random_state=42).
 
 | original ticket | clean_text | preprocess |
 |---|---|---|
-| I was promised a refund but nothing has come back to my account, very disappointed!!! | i was promised a refund but nothing has come back to my account very disappointed | promis refund come account disappoint |
-| GOT PANEER INSTEAD OF CHICKEN, WRONG ITEM DELIVERED, THIS IS URGENT | got paneer instead of chicken wrong item delivered this is urgent | got paneer instead chicken wrong item deliv urgent |
-| CARD WAS CHARGED AND THE APP SAYS PAYMENT PENDING, THIS IS URGENT | card was charged and the app says payment pending this is urgent | card charg app say payment pend urgent |
-| incomplete order delivered, the raita is absent https://help.example.com/t/6474 | incomplete order delivered the raita is absent | incomplet order deliv raita absent |
-| MONEY GOT DEBITED FROM MY ACCOUNT BUT THE ORDER WAS NOT CONFIRMED, ALSO FOOD QUALITY WAS TERRIBLE, KINDLY RESOLVE | money got debited from my account but the order was not confirmed also food quality was terrible kindly resolve | money got debit account order confirm food qualiti terribl kindli resolv |
+| `I was promised a refund but nothing has come back to my account, very disappointed!!!` | i was promised a refund but nothing has come back to my account very disappointed | promis refund come account disappoint |
+| `GOT PANEER INSTEAD OF CHICKEN, WRONG ITEM DELIVERED, THIS IS URGENT` | got paneer instead of chicken wrong item delivered this is urgent | got paneer instead chicken wrong item deliv urgent |
+| `CARD WAS CHARGED AND THE APP SAYS PAYMENT PENDING, THIS IS URGENT` | card was charged and the app says payment pending this is urgent | card charg app say payment pend urgent |
+| `incomplete order delivered, the raita is absent https://help.example.com/t/6474` | incomplete order delivered the raita is absent | incomplet order deliv raita absent |
+| `MONEY GOT DEBITED FROM MY ACCOUNT BUT THE ORDER WAS NOT CONFIRMED, ALSO FOOD QUALITY WAS TERRIBLE, KINDLY RESOLVE` | money got debited from my account but the order was not confirmed also food quality was terrible kindly resolve | money got debit account order confirm food qualiti terribl kindli resolv |
+
+(Original tickets are shown as code so that the synthetic example web addresses are not rendered as links.)
 
 Stemming versus lemmatization on words from this corpus (NLTK PorterStemmer vs WordNetLemmatizer):
 

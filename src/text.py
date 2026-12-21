@@ -195,7 +195,8 @@ def main():
           "**Porter stemmer**. The check that no web address, mention, hashtag, order reference, punctuation mark or digit "
           "is left passes on all 900 tickets (asserted in code).", "",
           rows_to_md(["original ticket", "clean_text", "preprocess"],
-                     [[texts[i].replace("|", "/"), " ".join(cleaned[i]), " ".join(prep[i])] for i in show]), ""]
+                     [["`" + texts[i].replace("|", "/").replace("`", "'") + "`", " ".join(cleaned[i]), " ".join(prep[i])] for i in show]),
+          "", "(Original tickets are shown as code so that the synthetic example web addresses are not rendered as links.)", ""]
     cmp_words = ["delivery", "quality", "charged", "received", "delayed"]
     rows = []
     for w in cmp_words:

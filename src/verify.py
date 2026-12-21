@@ -95,7 +95,9 @@ def main():
 
     # Part F
     rows = c.drop(columns=["refund_requested"]).to_dict("records")
-    pb = predict_batch("data/processed/orders_clean.csv", "/tmp/_verify_scores.csv")
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:  # works on Windows, macOS and Linux
+        pb = predict_batch("data/processed/orders_clean.csv", os.path.join(tmp, "verify_scores.csv"))
     idx = list(range(7, 4000, 197))[:20]
     check("predict_one == predict_batch within 1e-9 on 20 orders",
           max(abs(predict_one(rows[i]) - pb[i]) for i in idx) <= 1e-9)

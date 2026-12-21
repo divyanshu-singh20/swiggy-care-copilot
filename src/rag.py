@@ -88,6 +88,29 @@ def fixed_chunks(text, size=CHUNK_SIZE):
     return out
 
 
+def _midword_notes(mids, text):
+    """Explain, for the actual mid-word chunks shown in the report, what the cut does to meaning."""
+    notes = []
+    for c in mids:
+        t = " ".join(c["text"].split())
+        head, tail = t.split(" ")[0], t.split(" ")[-1]
+        msg = f"{c['id']} "
+        parts = []
+        if c["start"] > 0 and t[:1].isalnum() and text[c["start"] - 1].isalnum():
+            parts.append(f"starts with the fragment '{head}'")
+        if c["end"] < len(text) and t[-1:].isalnum() and text[c["end"]].isalnum():
+            parts.append(f"ends with the fragment '{tail}'")
+        msg += " and ".join(parts)
+        if "100 INR" in t and "60 minutes" not in t:
+            msg += (", and it also says 'the credit is 100 INR' without the '60 minutes or' condition, which was cut into "
+                    "the previous chunk, so a question about a 35-minute delay could retrieve it and wrongly promise 100 INR")
+        elif len(c["policies"]) > 1:
+            msg += (f"; it mixes the end of {c['policies'][0]} with the start of {c['policies'][1]}, so one vector "
+                    "averages two unrelated rules and neither is retrieved cleanly")
+        notes.append(msg + ".")
+    return notes
+
+
 def cosine_sim(a, b):
     """Cosine similarity from the dot product and the vector magnitudes."""
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
@@ -178,11 +201,8 @@ def main():
         L += [f"- **{c['id']}** (characters {c['start']}-{c['end']}, overlaps {', '.join(c['policies'])}; "
               f"{'starts' if s_mid else ''}{' and ' if s_mid and e_mid else ''}{'ends' if e_mid else ''} mid-word):",
               f"  `{' '.join(c['text'].split())}`"]
-    L += ["", "Cutting at a fixed character count splits words ('INR' becomes 'IN' + 'R') and sentences, so a chunk can hold "
-          "the number from one rule and the condition from the next, or lose its policy heading entirely. A chunk such as "
-          "'...the credit is 100 INR' without the '60 minutes' condition, or a chunk that mixes the end of P01 with the start "
-          "of P02, can be retrieved for the wrong question and quoted without the condition that makes it true. The section "
-          "chunker keeps each rule whole and tagged with its policy ID, which is what the answer must cite.", ""]
+    L += ["", "What this does to meaning: " + " ".join(_midword_notes(mids, text)) + " The section chunker keeps each rule "
+          "whole and tagged with its policy ID, which is what an answer must cite.", ""]
 
     # 2. embeddings + cosine
     for chunks, path in [(sec, STORE_FILE), (fix, FIXED_STORE_FILE)]:

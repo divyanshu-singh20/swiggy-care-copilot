@@ -143,7 +143,7 @@ def run_agent(message, session=None):
         hello = f"Hello {name}" if name else "Hello"
         city = f" from {mem.fact('city')}" if mem.fact("city") else ""
         context = [{"source": "MEMORY", "text": f"{hello}{city}, welcome to Swiggy Care. How can I help you with "
-                                               "your order today?"}]
+                                               "your order today?"}, facts_chunk] + recall_chunks
     else:
         s = search_policy(msg)
         tools.append("search_policy")
@@ -218,6 +218,8 @@ def main():
           "`build_prompt` (tool results and memory in the Context section, the buffer view as History) and `mock_llm` "
           "writes the answer. Every trace entry has `thought`, `action`, `action_input`, `observation`.", "",
           rows_to_md(["rule", "condition", "action"], [list(r) for r in RULE_TABLE]), "",
+          "Every prompt that reaches `mock_llm` carries the key facts and the recalled turns in its Context section and "
+          "the buffer view in its History section; the three refusals (R0, R1, unknown order) stop before any prompt. "
           "Context ordering: for R2/R3 the first chunk is the P01 compensation result (so the answer states the delay and "
           "INR amount and cites [P01]); for R4/R5/R6 it is a [MEMORY] chunk; for R7 it is the top retrieved policy.", ""]
 

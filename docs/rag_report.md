@@ -18,7 +18,7 @@ The handbook is 2964 characters long. Three fixed-size chunks that begin or end 
 - **F003** (characters 600-800, overlaps P02, P03; starts and ends mid-word):
   `ed. ## P03 - Missing or Wrong Items A missing or incorrect item must be reported within 2 hours of delivery. Care will either refund the value of the affected item or arrange a replacement delivery, w`
 
-Cutting at a fixed character count splits words ('INR' becomes 'IN' + 'R') and sentences, so a chunk can hold the number from one rule and the condition from the next, or lose its policy heading entirely. A chunk such as '...the credit is 100 INR' without the '60 minutes' condition, or a chunk that mixes the end of P01 with the start of P02, can be retrieved for the wrong question and quoted without the condition that makes it true. The section chunker keeps each rule whole and tagged with its policy ID, which is what the answer must cite.
+What this does to meaning: F001 ends with the fragment 'paymen', and it also says 'the credit is 100 INR' without the '60 minutes or' condition, which was cut into the previous chunk, so a question about a 35-minute delay could retrieve it and wrongly promise 100 INR. F002 starts with the fragment 't' and ends with the fragment 'plac'. F003 starts with the fragment 'ed.' and ends with the fragment 'w'; it mixes the end of P02 with the start of P03, so one vector averages two unrelated rules and neither is retrieved cleanly. The section chunker keeps each rule whole and tagged with its policy ID, which is what an answer must cite.
 
 ## 2. Embeddings and cosine similarity
 

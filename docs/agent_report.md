@@ -26,7 +26,7 @@ All output below is printed by `python -m src.agent` (mock LLM only, no network 
 | R6 | greeting or self-introduction with no question | no tool; greeting built from key facts [MEMORY] |
 | R7 | any other message (a policy question, any category) | search_policy; refuse if top-1 score < MIN_SCORE |
 
-Context ordering: for R2/R3 the first chunk is the P01 compensation result (so the answer states the delay and INR amount and cites [P01]); for R4/R5/R6 it is a [MEMORY] chunk; for R7 it is the top retrieved policy.
+Every prompt that reaches `mock_llm` carries the key facts and the recalled turns in its Context section and the buffer view in its History section; the three refusals (R0, R1, unknown order) stop before any prompt. Context ordering: for R2/R3 the first chunk is the P01 compensation result (so the answer states the delay and INR amount and cites [P01]); for R4/R5/R6 it is a [MEMORY] chunk; for R7 it is the top retrieved policy.
 
 ## 3. Validation behaviour
 

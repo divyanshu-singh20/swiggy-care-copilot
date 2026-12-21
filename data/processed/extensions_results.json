@@ -1,0 +1,27 @@
+{
+  "db": {
+    "policies": 12,
+    "faqs": 36,
+    "customers": 1048,
+    "suppliers": 60,
+    "logistics": 4000,
+    "orders": 4000
+  },
+  "tickets": 5,
+  "session_tokens": 5558,
+  "small_budget_used": 1126,
+  "log_rows": 26,
+  "learn": {
+    "log_rows": 26,
+    "new_examples": 4,
+    "by_source": {
+      "care executive": 1,
+      "pseudo-label": 3
+    },
+    "train_size": 724,
+    "macro_f1_v1": 0.955522313598293,
+    "macro_f1_v2": 0.955522313598293,
+    "saved_v2": false
+  },
+  "params_total": 22787617
+}

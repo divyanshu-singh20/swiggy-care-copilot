@@ -105,6 +105,35 @@ def main():
     check("api_log has 3+ calls and a 422 for each POST endpoint",
           all(api.count(f"POST {e} -> HTTP") >= 3 and f"POST {e} -> HTTP 422" in api
               for e in ["/predict-risk", "/triage", "/ask"]))
+
+    # Class-notes extensions
+    import sqlite3
+    import tempfile
+    os.environ["SCC_RUNTIME_DB"] = os.path.join(tempfile.mkdtemp(), "verify_runtime.db")
+    from src.agent_store import list_tickets, read_log
+    from src.model_size import LIMIT, count_all
+    con = sqlite3.connect("data/processed/care.db")
+    n = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+         for t in ["policies", "faqs", "customers", "suppliers", "logistics", "orders"]}
+    con.close()
+    check(f"care.db tables filled {n}", n["policies"] == 12 and n["faqs"] >= 24 and n["customers"] == 1048
+          and n["logistics"] == 4000 and n["suppliers"] > 0)
+    import joblib
+    from src.text import TFIDF_MODEL
+    check("TF-IDF ticket model loads outside src.text", joblib.load(TFIDF_MODEL).predict(["app crashes"])[0] != "")
+    m = Memory(session_id="verify")
+    r = run_agent("ORD000266 was delivered so late, what do I get?", m)
+    check("late order raises a ticket", r["ticket"] is not None and "raise_ticket" in r["tools_called"])
+    small = Memory(session_id="verify-small", token_budget=1500)
+    from src.agent import SESSION_SCRIPT
+    rules = [run_agent(x, small)["rule"] for x in SESSION_SCRIPT[:6]]
+    check(f"small token budget is never exceeded ({small.tokens_used} <= 1500) and hands off",
+          small.tokens_used <= 1500 and "R8" in rules)
+    check("agent-only log written", len(read_log()) >= 7 and len(list_tickets()) >= 2)
+    rows, total = count_all()
+    check(f"all models below 1 billion parameters ({total:,})", total < LIMIT)
+    check("API log covers /orders, /faqs and /tickets",
+          all(f"GET {p}" in api for p in ["/orders/", "/faqs", "/tickets"]))
     print(f"\n{sum(ok for _, ok in checks)}/{len(checks)} checks passed")
 
 

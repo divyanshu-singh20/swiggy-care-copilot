@@ -88,7 +88,10 @@ def main():
          "## Start command", "", "```bash", "uvicorn app:app --host 127.0.0.1 --port 8000", "```", "",
          f"(`src/api_demo.py` runs exactly this as `{' '.join(['python', '-m'] + SERVER_CMD[2:])}`.) Interactive docs are "
          "then at /docs on the same local address.", "",
-         "## Requests and responses", ""]
+         "## Requests and responses", "",
+         "Times are wall-clock milliseconds measured by the client. The first call to each endpoint includes one-off "
+         "loading (the risk model on the first /predict-risk, the MiniLM encoder and routing network on the first "
+         "/triage); later calls show the warm latency.", ""]
     for c in calls:
         L += [f"### {c['method']} {c['path']} -> HTTP {c['status']} in {c['ms']:.1f} ms", ""]
         if c["request"] is not None:

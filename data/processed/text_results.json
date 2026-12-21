@@ -1,0 +1,71 @@
+{
+  "tfidf_macro": 0.955522313598293,
+  "mlp_macro": 0.9777671216915094,
+  "tfidf_f1": {
+    "app_or_account": 0.9333333333333333,
+    "food_quality": 0.9830508474576272,
+    "late_delivery": 0.9508196721311475,
+    "payment_failure": 0.967741935483871,
+    "refund_status": 0.9473684210526315,
+    "wrong_or_missing_item": 0.9508196721311475
+  },
+  "mlp_f1": {
+    "app_or_account": 0.967741935483871,
+    "food_quality": 0.9830508474576272,
+    "late_delivery": 0.9830508474576272,
+    "payment_failure": 1.0,
+    "refund_status": 0.9491525423728814,
+    "wrong_or_missing_item": 0.9836065573770492
+  },
+  "errors": [
+    [
+      "Cancelled my order last week and the money has not returned, also they packed the wrong item and forgot the extra side, this is urgent!!!",
+      "refund_status",
+      "wrong_or_missing_item",
+      "MiniLM embeddings + MLP (both)"
+    ],
+    [
+      "cancelled my order last week and the money has not returned, also the app crashes every time I open the cart, thanks order #ORD000755 @support #worstservice",
+      "refund_status",
+      "app_or_account",
+      "MiniLM embeddings + MLP (both)"
+    ],
+    [
+      "The food was cold and tasted stale when it arrived, also i was promised a refund but nothing has come back to my account, this is urgent!!!",
+      "food_quality",
+      "refund_status",
+      "MiniLM embeddings + MLP"
+    ],
+    [
+      "the delivery partner is taking forever and the tracker is stuck, also the promo code field does not load and the screen goes blank",
+      "late_delivery",
+      "app_or_account",
+      "MiniLM embeddings + MLP (both)"
+    ],
+    [
+      "refund shows processed but I have not received it in my bank, also transaction declined error but balance reduced, thanks",
+      "refund_status",
+      "payment_failure",
+      "TF-IDF + logistic regression"
+    ],
+    [
+      "MY COLD COFFEE WAS NOT IN THE PACKAGE AT ALL, ALSO THE DELIVERY PARTNER IS TAKING FOREVER AND THE TRACKER IS STUCK order #ORD000288 @support #worstservice",
+      "wrong_or_missing_item",
+      "late_delivery",
+      "TF-IDF + logistic regression"
+    ],
+    [
+      "kyc verification is stuck and I cannot continue, also the delivery partner is taking forever and the tracker is stuck",
+      "app_or_account",
+      "late_delivery",
+      "TF-IDF + logistic regression"
+    ],
+    [
+      "the masala dosa was spilled everywhere and the packing was leaking, also the item I paid for is missing in the delivery order #ORD001101",
+      "food_quality",
+      "wrong_or_missing_item",
+      "TF-IDF + logistic regression"
+    ]
+  ],
+  "better": "mlp"
+}

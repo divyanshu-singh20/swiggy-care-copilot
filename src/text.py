@@ -23,7 +23,7 @@ TEXT_RESULTS = os.path.join("data", "processed", "text_results.json")
 SEED = 42
 
 # Which classifier classify_ticket() uses (decided in Part C task 6, see docs/text_report.md).
-ROUTING_CLASSIFIER = "tfidf"
+ROUTING_CLASSIFIER = "mlp"
 
 _ORDER_REF = re.compile(r"(?:order\s*)?#?\s*ord\d+")
 _URL = re.compile(r"(?:https?://|www\.)\S+")
@@ -70,7 +70,8 @@ def tfidf_manual(corpus, doc_index, term):
 def get_encoder():
     """Load all-MiniLM-L6-v2 once (downloaded from the Hugging Face hub on first use, then cached locally)."""
     from sentence_transformers import SentenceTransformer
-    return SentenceTransformer(EMBED_MODEL_NAME, device="cpu")
+    # SCC_EMBED_MODEL may point at a local copy of the same model (offline runs); default is the public hub name.
+    return SentenceTransformer(os.environ.get("SCC_EMBED_MODEL", EMBED_MODEL_NAME), device="cpu")
 
 
 def embed(texts):

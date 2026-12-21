@@ -75,6 +75,8 @@ pip install -r requirements.txt
 
 macOS: run `brew install libomp` before using XGBoost. The sentence-embedding model `all-MiniLM-L6-v2` is downloaded
 once from the public Hugging Face hub (no key needed) the first time Part C runs and is then cached locally.
+To use a local copy of the same model instead (for example on a machine without internet), set the environment
+variable `SCC_EMBED_MODEL` to its folder.
 
 ## How to reproduce
 
@@ -92,6 +94,7 @@ python -m src.rag                # data/processed/policy_store_*.jsonl, docs/rag
 python -m src.agent              # docs/agent_report.md
 python -m src.api_demo           # starts the API on localhost, writes docs/api_log.md
 python -m src.write_readme       # this README (numbers read from data/processed/*_results.json)
+python -m src.verify             # checks the brief's acceptance criteria
 ```
 
 Serve the API yourself with `uvicorn app:app --host 127.0.0.1 --port 8000` (localhost only, never deployed).
@@ -104,7 +107,8 @@ data/raw/          orders.csv, tickets.csv, policies.md  (written by the generat
 data/processed/    every derived file: cleaned and feature tables, segments, scores, vector stores, result JSONs
 notebooks/         optional exploration (not used)
 src/               generate_data.py, data.py, features.py, segments.py, train.py, predict.py, text.py, rag.py,
-                   llm.py, tools.py, memory.py, agent.py, api_demo.py, md.py (Markdown tables), write_readme.py
+                   llm.py, tools.py, memory.py, agent.py, api_demo.py, md.py (Markdown tables), write_readme.py,
+                   verify.py (acceptance checks)
 models/            segmenter.pkl, model_v1.pkl, model_v2.pkl, model_registry.md, ticket_tfidf_v1.pkl, ticket_mlp_v1.pt
 prompts/           system_prompt.md
 docs/              data_audit.md, eda_findings.md, modelling_report.md, text_report.md, rag_report.md,

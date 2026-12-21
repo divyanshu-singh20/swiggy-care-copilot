@@ -15,7 +15,7 @@ POLICIES_FILE = os.path.join("data", "raw", "policies.md")
 STORE_FILE = os.path.join("data", "processed", "policy_store_sections.jsonl")
 FIXED_STORE_FILE = os.path.join("data", "processed", "policy_store_fixed.jsonl")
 CHUNK_SIZE = 200
-MIN_SCORE = 0.35  # chosen from calibration evidence in main(); see docs/rag_report.md
+MIN_SCORE = 0.24  # chosen from calibration evidence in main(); see docs/rag_report.md
 
 EVAL_QUESTIONS = [
     ("My food reached after an hour, do I get anything for the wait?", "P01"),
@@ -41,6 +41,17 @@ CALIBRATION_OFF_TOPIC = [
     "Which phone has the best camera under 20000 rupees?", "How many players are in a football team?",
     "Write a poem about the sea",
 ]
+
+
+SECTION_FAIL_REASONS = {
+    1: "the question talks about food that 'reached after an hour', and P04 is about food that arrived in a bad state "
+       "with a '1 hour' limit, while P01 speaks of 'ETA', 'minutes' and 'wallet credit'; time words plus 'food' pull "
+       "the embedding to P04",
+    12: "the question describes an unsolved complaint in everyday words ('nobody solved my issue', 'three days'), while "
+        "P12 uses formal terms ('unresolved', '48 hours', 'escalated', 'senior care executive'); the general complaint "
+        "tone matches the complaint-handling wording of P03 more closely",
+    4: "'stone cold' and 'soggy' are informal; P04 lists 'cold, stale, spilled or unhygienic', so the match is weaker",
+}
 
 
 def load_handbook(path=POLICIES_FILE):
@@ -246,7 +257,8 @@ def main():
                 any_fail = True
                 top = methods[m](q)[0]
                 L.append(f"- Q{qi}, {m}: top-1 was {top['id']} ({', '.join(top['policies'])}) instead of {gold}; "
-                         + ("the question shares more surface meaning with a neighbouring policy than with the correct one"
+                         + (SECTION_FAIL_REASONS.get(qi, "the question shares more surface meaning with a neighbouring "
+                                                         "policy than with the correct one")
                             if m.endswith("(section)") else
                             "the correct policy is split across fixed-size chunks, so no single chunk carries the full "
                             "meaning while a neighbouring chunk matches the wording better") + ".")
@@ -304,7 +316,13 @@ def main():
           rows_to_md(["query", "expected", "top-1 score", f">= MIN_SCORE {MIN_SCORE}", "answer", "correct"], rows), "",
           f"- In-scope questions returning the correct policy ID: **{ok_in}/12**.",
           f"- Out-of-scope questions refused with exactly `{NO_POLICY}`: **{ok_out}/3**.",
-          f"- In-scope questions wrongly refused by this MIN_SCORE: **{wrong_refused}**.", ""]
+          f"- In-scope questions wrongly refused by this MIN_SCORE: **{wrong_refused}**"
+          + (": " + "; ".join(f"'{r[0]}' (top-1 {r[2]:.4f})" for r in rows if r[3].startswith("no") and r[1] != "out of scope")
+             + ". Its top-1 result is the correct policy, but the score is just under the threshold. MIN_SCORE was not "
+             "lowered to rescue it, because that would tune the threshold on the graded questions; a larger calibration "
+             "set would be the honest way to revisit it." if wrong_refused else "."),
+          "- Wrong policy cited: Q1 (P04 instead of P01) and Q12 (P03 instead of P12), the two top-1 retrieval misses in "
+          "section 4; the mock LLM answers faithfully from the first chunk, so a retrieval miss becomes a wrong citation.", ""]
 
     # 7. RAG vs fine-tuning
     L += ["## 7. RAG versus fine-tuning", "",

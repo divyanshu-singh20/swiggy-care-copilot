@@ -1,0 +1,21 @@
+{
+  "hits": {
+    "semantic (section)": [
+      10,
+      11
+    ],
+    "semantic (fixed-size)": [
+      9,
+      12
+    ],
+    "keyword (section)": [
+      5,
+      8
+    ]
+  },
+  "min_score": 0.24,
+  "calibration_midpoint": 0.24,
+  "in_ok": 9,
+  "out_ok": 3,
+  "wrongly_refused": 1
+}

@@ -14,7 +14,7 @@ uvicorn app:app --host 127.0.0.1 --port 8000
 
 Times are wall-clock milliseconds measured by the client. The first call to each endpoint includes one-off loading (the risk model on the first /predict-risk, the MiniLM encoder and routing network on the first /triage); later calls show the warm latency.
 
-### GET /health -> HTTP 200 in 1.8 ms
+### GET /health -> HTTP 200 in 1.4 ms
 
 Response:
 
@@ -27,7 +27,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 107.6 ms
+### POST /predict-risk -> HTTP 200 in 128.7 ms
 
 Request:
 
@@ -69,7 +69,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 59.0 ms
+### POST /predict-risk -> HTTP 200 in 58.0 ms
 
 Request:
 
@@ -111,7 +111,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 422 in 1.8 ms
+### POST /predict-risk -> HTTP 422 in 1.4 ms
 
 Request:
 
@@ -187,7 +187,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 200 in 3305.2 ms
+### POST /triage -> HTTP 200 in 5339.8 ms
 
 Request:
 
@@ -206,7 +206,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 200 in 13.8 ms
+### POST /triage -> HTTP 200 in 17.6 ms
 
 Request:
 
@@ -225,7 +225,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 422 in 1.8 ms
+### POST /triage -> HTTP 422 in 1.9 ms
 
 Request:
 
@@ -257,7 +257,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 111.4 ms
+### POST /ask -> HTTP 200 in 102.9 ms
 
 Request:
 
@@ -379,7 +379,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 41.1 ms
+### POST /ask -> HTTP 200 in 37.8 ms
 
 Request:
 
@@ -455,7 +455,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 28.5 ms
+### POST /ask -> HTTP 200 in 22.7 ms
 
 Request:
 
@@ -502,7 +502,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 422 in 6.8 ms
+### POST /ask -> HTTP 422 in 5.5 ms
 
 Request:
 
@@ -533,7 +533,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 36.4 ms
+### POST /ask -> HTTP 200 in 38.9 ms
 
 Request:
 
@@ -634,7 +634,7 @@ Response:
 }
 ```
 
-### GET /orders/ORD000266 -> HTTP 200 in 3.3 ms
+### GET /orders/ORD000266 -> HTTP 200 in 2.6 ms
 
 Response:
 
@@ -649,16 +649,21 @@ Response:
   "order_value_inr": 406,
   "customer_id": "C0861",
   "customer_name": "Vikram Das",
-  "phone_masked": "+91 XXXXX X9170",
+  "phone": "+91 59517 70347",
+  "address_line": "House 68, Sector 5, Block A",
+  "area": "Rose Garden",
   "city": "Bengaluru",
+  "pincode": "560531",
+  "customer_age": 35,
   "membership_level": "Gold",
   "preferred_payment_mode": "UPI",
+  "payment_instrument_masked": "UPI v****@okhdfcbank",
   "purchase_freq_per_month": 5.0,
   "customer_tenure_days": 899,
   "restaurant_id": "R005",
   "restaurant_name": "Bengaluru North Indian Kitchen",
   "restaurant_avg_rating": 4.06,
-  "delivery_partner_id": "DP-BEN-008",
+  "delivery_partner_id": "DP-BEN-020",
   "delivery_distance_km": 2.5,
   "promised_eta_min": 30,
   "actual_delivery_min": 134,
@@ -668,7 +673,7 @@ Response:
 }
 ```
 
-### GET /orders/ORD999999 -> HTTP 404 in 1.6 ms
+### GET /orders/ORD999999 -> HTTP 404 in 1.7 ms
 
 Response:
 
@@ -678,7 +683,81 @@ Response:
 }
 ```
 
-### GET /faqs?policy_id=P05 -> HTTP 200 in 1.6 ms
+### GET /customers/C0861 -> HTTP 200 in 2.4 ms
+
+Response:
+
+```json
+{
+  "customer_id": "C0861",
+  "name": "Vikram Das",
+  "phone": "+91 59517 70347",
+  "address_line": "House 68, Sector 5, Block A",
+  "area": "Rose Garden",
+  "city": "Bengaluru",
+  "pincode": "560531",
+  "customer_age": 35,
+  "customer_tenure_days": 899,
+  "membership_level": "Gold",
+  "orders_last_90d": 15,
+  "avg_order_value_inr": 338,
+  "preferred_payment_mode": "UPI",
+  "orders_in_data": 7,
+  "total_spent_inr": 2351,
+  "last_order_date": "2026-05-25",
+  "payment_instrument_masked": "UPI v****@okhdfcbank",
+  "purchase_freq_per_month": 5.0,
+  "recent_orders": [
+    {
+      "order_id": "ORD002033",
+      "order_date": "2026-05-25",
+      "cuisine_category": "Biryani",
+      "order_value_inr": 301,
+      "payment_mode": "Card",
+      "restaurant_name": "Bengaluru Biryani Kitchen",
+      "delay_min": 14
+    },
+    {
+      "order_id": "ORD003137",
+      "order_date": "2026-05-15",
+      "cuisine_category": "North Indian",
+      "order_value_inr": 253,
+      "payment_mode": "UPI",
+      "restaurant_name": "Bengaluru North Indian Kitchen",
+      "delay_min": 19
+    },
+    {
+      "order_id": "ORD001539",
+      "order_date": "2026-05-11",
+      "cuisine_category": "South Indian",
+      "order_value_inr": 260,
+      "payment_mode": "Card",
+      "restaurant_name": "Bengaluru South Indian Kitchen",
+      "delay_min": 38
+    },
+    {
+      "order_id": "ORD001666",
+      "order_date": "2026-05-09",
+      "cuisine_category": "North Indian",
+      "order_value_inr": 454,
+      "payment_mode": "Cash on Delivery",
+      "restaurant_name": "Bengaluru North Indian Kitchen",
+      "delay_min": 16
+    },
+    {
+      "order_id": "ORD000266",
+      "order_date": "2026-05-08",
+      "cuisine_category": "North Indian",
+      "order_value_inr": 406,
+      "payment_mode": "UPI",
+      "restaurant_name": "Bengaluru North Indian Kitchen",
+      "delay_min": 104
+    }
+  ]
+}
+```
+
+### GET /faqs?policy_id=P05 -> HTTP 200 in 1.8 ms
 
 Response:
 
@@ -708,7 +787,7 @@ Response:
 }
 ```
 
-### GET /tickets?session_id=demo-1 -> HTTP 200 in 1.6 ms
+### GET /tickets?session_id=demo-1 -> HTTP 200 in 1.7 ms
 
 Response:
 
@@ -718,7 +797,7 @@ Response:
   "tickets": [
     {
       "ticket_id": "TKT-000001",
-      "created_at": "2026-12-21T11:26:45+00:00",
+      "created_at": "2026-12-21T11:34:07+00:00",
       "session_id": "demo-1",
       "order_id": "ORD000266",
       "category": "late_delivery",
@@ -728,7 +807,7 @@ Response:
     },
     {
       "ticket_id": "TKT-000002",
-      "created_at": "2026-12-21T11:26:46+00:00",
+      "created_at": "2026-12-21T11:34:07+00:00",
       "session_id": "demo-1",
       "order_id": null,
       "category": "app_or_account",
@@ -744,10 +823,10 @@ Response:
 
 | mode | measured | ms per order |
 |---|---|---|
-| real-time `predict_one` (100 calls) | 6124.4 ms total | 61.244 |
-| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 102.3 ms total | 0.0256 |
+| real-time `predict_one` (100 calls) | 6131.8 ms total | 61.318 |
+| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 112.6 ms total | 0.0282 |
 
-Average time of one `predict_one` call: **61.244 ms**. One `predict_batch` call over all 4000 orders: **102.3 ms** (39086 orders per second). Agreement on 20 orders: largest in-memory difference 2.78e-17 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
+Average time of one `predict_one` call: **61.318 ms**. One `predict_batch` call over all 4000 orders: **112.6 ms** (35521 orders per second). Agreement on 20 orders: largest in-memory difference 2.78e-17 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
 
 Which mode fits which care use case:
 

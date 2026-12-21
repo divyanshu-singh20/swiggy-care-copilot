@@ -3,13 +3,17 @@
 Builds data/processed/care.db with:
   policies   - the 12 handbook sections
   faqs       - frequently asked and closely related questions, each mapped to its policy
-  customers  - one row per customer: synthetic name, masked phone, city, age, tenure, membership,
-               preferred payment mode (mode only), purchase frequency
+  customers  - one row per customer: synthetic name, phone, address (house, sector, area, city, PIN), age,
+               tenure, membership, payment details (preferred mode, masked instrument, total spent, order count,
+               last order date) and purchase frequency
   suppliers  - restaurants (one per city x cuisine) with their average rating and order count
   logistics  - one row per order: delivery partner, distance, promised/actual minutes, delay, weather
   orders     - the cleaned order table linked to the three above
 
-All values are synthetic (seeded). No real phone numbers, addresses, card or account numbers are stored.
+All values are synthetic (seeded). Phone numbers use the +91 5xxxx xxxxx series, which is not allotted to mobile
+numbers in India, so they cannot belong to a real person. Addresses are invented (only the first three PIN digits
+match the city). Payment instruments are masked (card last four digits, masked UPI); no full card, UPI or bank
+account number is ever generated or stored.
 Usage: python -m src.care_db
 """
 import os
@@ -60,9 +64,34 @@ FAQS = {
 }
 
 
-def _masked_phone(rng):
-    """A clearly masked, non-dialable display value such as '+91 XXXXX X4821'."""
-    return f"+91 XXXXX X{rng.integers(1000, 10000)}"
+PIN_PREFIX = {"Bengaluru": "560", "Mumbai": "400", "Delhi": "110", "Hyderabad": "500", "Pune": "411",
+              "Chennai": "600", "Jaipur": "302", "Lucknow": "226", "Indore": "452", "Coimbatore": "641"}
+AREAS = ["Green Park", "Lake View", "Sunrise Enclave", "Rose Garden", "Silver Oaks", "Palm Grove", "Shanti Nagar",
+         "Model Town", "Gandhi Colony", "Vasant Vihar"]
+UPI_BANKS = ["okaxis", "okhdfcbank", "okicici", "oksbi", "ybl"]
+CARD_NETWORKS = ["Visa", "Mastercard", "RuPay"]
+
+
+def _phone(rng):
+    """Synthetic 10-digit number in the +91 5xxxx series (not allotted to Indian mobiles, so never a real person)."""
+    d = rng.integers(0, 10, 9)
+    return "+91 5" + "".join(map(str, d[:4])) + " " + "".join(map(str, d[4:]))
+
+
+def _address(rng, city):
+    return {"address_line": f"House {rng.integers(1, 400)}, Sector {rng.integers(1, 60)}, Block {'ABCDEFGH'[rng.integers(8)]}",
+            "area": AREAS[rng.integers(len(AREAS))], "pincode": PIN_PREFIX[city] + f"{rng.integers(0, 1000):03d}"}
+
+
+def _instrument(rng, mode, first):
+    """Masked payment instrument for the customer's preferred mode (never a full number)."""
+    if mode == "Card":
+        return f"{CARD_NETWORKS[rng.integers(3)]} card ending {rng.integers(1000, 10000)}"
+    if mode == "UPI":
+        return f"UPI {first[:1].lower()}****@{UPI_BANKS[rng.integers(len(UPI_BANKS))]}"
+    if mode == "Wallet":
+        return "In-app wallet balance"
+    return "Cash on Delivery (no stored instrument)"
 
 
 def build(db_path=DB_FILE):
@@ -74,14 +103,24 @@ def build(db_path=DB_FILE):
     faqs = pd.DataFrame([{"faq_id": f"F{pid[1:]}{i + 1}", "policy_id": pid, "question": q}
                          for pid, qs in FAQS.items() for i, q in enumerate(qs)])
 
+    orders["_date"] = pd.to_datetime(orders["order_date"].astype(str).str.slice(0, 10))
     cust = (orders.sort_values("order_id").groupby("customer_id")
             .agg(city=("city", "first"), customer_age=("customer_age", "first"),
                  customer_tenure_days=("customer_tenure_days", "first"), membership_level=("membership_level", "first"),
                  orders_last_90d=("orders_last_90d", "first"), avg_order_value_inr=("avg_order_value_inr", "first"),
                  preferred_payment_mode=("payment_mode", lambda s: s.mode().iloc[0]),
-                 orders_in_data=("order_id", "count")).reset_index())
-    cust.insert(1, "name", [f"{FIRST[rng.integers(len(FIRST))]} {LAST[rng.integers(len(LAST))]}" for _ in range(len(cust))])
-    cust.insert(2, "phone_masked", [_masked_phone(rng) for _ in range(len(cust))])
+                 orders_in_data=("order_id", "count"), total_spent_inr=("order_value_inr", "sum"),
+                 last_order_date=("_date", "max")).reset_index())
+    cust["last_order_date"] = cust["last_order_date"].dt.strftime("%Y-%m-%d")
+    names = [(FIRST[rng.integers(len(FIRST))], LAST[rng.integers(len(LAST))]) for _ in range(len(cust))]
+    cust.insert(1, "name", [f"{f} {l}" for f, l in names])
+    cust.insert(2, "phone", [_phone(rng) for _ in range(len(cust))])
+    addr = pd.DataFrame([_address(rng, c) for c in cust["city"]])
+    cust.insert(3, "address_line", addr["address_line"])
+    cust.insert(4, "area", addr["area"])
+    cust.insert(6, "pincode", addr["pincode"])
+    cust["payment_instrument_masked"] = [_instrument(rng, m, f) for m, (f, _) in zip(cust["preferred_payment_mode"], names)]
+    cust["customer_age"] = cust["customer_age"].round().astype(int)
     cust["purchase_freq_per_month"] = (cust["orders_last_90d"] / 3).round(2)
 
     sup = orders.groupby(["city", "cuisine_category"]).agg(avg_rating=("restaurant_rating", "mean"),
@@ -133,8 +172,9 @@ def order_profile(order_id, db_path=DB_FILE):
     row = con.execute("""
         SELECT o.order_id, o.order_date, o.order_hour, o.cuisine_category, o.payment_mode, o.items_count,
                o.order_value_inr,
-               c.customer_id, c.name AS customer_name, c.phone_masked, c.city, c.membership_level,
-               c.preferred_payment_mode, c.purchase_freq_per_month, c.customer_tenure_days,
+               c.customer_id, c.name AS customer_name, c.phone, c.address_line, c.area, c.city, c.pincode,
+               c.customer_age, c.membership_level, c.preferred_payment_mode, c.payment_instrument_masked,
+               c.purchase_freq_per_month, c.customer_tenure_days,
                s.restaurant_id, s.restaurant_name, s.avg_rating AS restaurant_avg_rating,
                l.delivery_partner_id, l.delivery_distance_km, l.promised_eta_min, l.actual_delivery_min,
                l.delay_min, l.weather, l.on_time
@@ -143,6 +183,22 @@ def order_profile(order_id, db_path=DB_FILE):
         WHERE o.order_id = ?""", (order_id,)).fetchone()
     con.close()
     return dict(row) if row else None
+
+
+def customer_profile(customer_id, db_path=DB_FILE, recent=5):
+    """All customer details plus their most recent orders, or None."""
+    con = connect(db_path)
+    row = con.execute("SELECT * FROM customers WHERE customer_id = ?", (customer_id,)).fetchone()
+    if row is None:
+        con.close()
+        return None
+    orders = con.execute("""SELECT o.order_id, o.order_date, o.cuisine_category, o.order_value_inr, o.payment_mode,
+                                   s.restaurant_name, l.delay_min
+                            FROM orders o JOIN suppliers s USING (restaurant_id) JOIN logistics l USING (order_id)
+                            WHERE o.customer_id = ? ORDER BY o.order_date DESC, o.order_id DESC LIMIT ?""",
+                         (customer_id, recent)).fetchall()
+    con.close()
+    return {**dict(row), "recent_orders": [dict(o) for o in orders]}
 
 
 def faqs_for(policy_id=None, db_path=DB_FILE):
@@ -157,3 +213,4 @@ def faqs_for(policy_id=None, db_path=DB_FILE):
 if __name__ == "__main__":
     print(build())
     print(order_profile("ORD000266"))
+    print(customer_profile("C0861"))

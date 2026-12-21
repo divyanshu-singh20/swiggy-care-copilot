@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.agent import run_agent
 from src.agent_store import list_tickets
-from src.care_db import faqs_for, order_profile
+from src.care_db import customer_profile, faqs_for, order_profile
 from src.memory import Memory
 from src.predict import DEFAULT_VERSION, RISK_THRESHOLD, load_model, predict_one
 from src.text import classify_ticket
@@ -132,6 +132,16 @@ def get_order(order_id: str):
     prof = order_profile(order_id)
     if prof is None:
         raise HTTPException(status_code=404, detail=f"order {order_id} not found")
+    return prof
+
+
+@app.get("/customers/{customer_id}", summary="Customer details: name, phone, address, age, payment, purchase frequency")
+def get_customer(customer_id: str):
+    if not re.match(r"^C\d{4}$", customer_id):
+        raise HTTPException(status_code=422, detail="customer_id must be C followed by four digits")
+    prof = customer_profile(customer_id)
+    if prof is None:
+        raise HTTPException(status_code=404, detail=f"customer {customer_id} not found")
     return prof
 
 

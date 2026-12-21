@@ -67,6 +67,7 @@ def main():
         call("POST", "/ask", {"message": "The app freezes on the cart page.", "session_id": "demo-1"})
         call("GET", "/orders/ORD000266")
         call("GET", "/orders/ORD999999")
+        call("GET", "/customers/C0861")
         call("GET", "/faqs?policy_id=P05")
         call("GET", "/tickets?session_id=demo-1")
     finally:

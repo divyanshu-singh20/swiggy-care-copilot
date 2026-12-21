@@ -132,8 +132,21 @@ def main():
     check("agent-only log written", len(read_log()) >= 7 and len(list_tickets()) >= 2)
     rows, total = count_all()
     check(f"all models below 1 billion parameters ({total:,})", total < LIMIT)
-    check("API log covers /orders, /faqs and /tickets",
-          all(f"GET {p}" in api for p in ["/orders/", "/faqs", "/tickets"]))
+    check("API log covers /orders, /customers, /faqs and /tickets",
+          all(f"GET {p}" in api for p in ["/orders/", "/customers/", "/faqs", "/tickets"]))
+    from src.care_db import customer_profile
+    cp = customer_profile("C0861")
+    need_cols = ["name", "phone", "address_line", "area", "city", "pincode", "customer_age", "preferred_payment_mode",
+                 "payment_instrument_masked", "total_spent_inr", "purchase_freq_per_month"]
+    check("customer profile has name, phone, address, age, payment details and purchase frequency",
+          cp is not None and all(cp.get(c) not in (None, "") for c in need_cols))
+    con = sqlite3.connect("data/processed/care.db")
+    phones = [r[0] for r in con.execute("SELECT phone FROM customers")]
+    instr = [r[0] for r in con.execute("SELECT payment_instrument_masked FROM customers")]
+    con.close()
+    check("phones only in the unallotted +91 5 series; no full card or UPI numbers stored",
+          all(re.match(r"^\+91 5\d{4} \d{5}$", p) for p in phones)
+          and not any(re.search(r"\d{8,}", i) for i in instr))
     print(f"\n{sum(ok for _, ok in checks)}/{len(checks)} checks passed")
 
 

@@ -14,7 +14,7 @@ def main():
     os.environ["SCC_RUNTIME_DB"] = os.path.join(tempfile.mkdtemp(), "extensions_runtime.db")
     from src import agent_store
     from src.agent import RULE_TABLE, SCENARIOS, SESSION_SCRIPT, TICKET_RULES, run_agent
-    from src.care_db import DB_FILE, build, connect, order_profile
+    from src.care_db import DB_FILE, build, connect, customer_profile, order_profile
     from src.learn_from_log import PSEUDO_LABEL_MIN, retrain
     from src.md import rows_to_md
     from src.memory import CUSTOMER_TOKEN_BUDGET, Memory
@@ -42,8 +42,9 @@ def main():
               "SQLite care database: policies, FAQs, customers, suppliers, logistics, orders", "src/care_db.py", "1"],
              ["Maintain a log only the agent has access to, learn from it and train",
               "agent_log table written only by the agent; retraining script", "src/agent_store.py, src/learn_from_log.py", "4-5"],
-             ["Details to fetch: customer, supplier, logistics", "order profile joins all three (synthetic, masked)",
-              "src/care_db.py, GET /orders/{id}", "1"],
+             ["Details to fetch: customer name, phone, address, age, payment details, purchase frequency",
+              "customers table with all six (synthetic; payment instrument masked)", "src/care_db.py, GET /customers/{id}", "1"],
+             ["Customers / supplier / logistics", "order profile joins all three", "src/care_db.py, GET /orders/{id}", "1"],
              ["Problem 4: real-time application", "single-order and single-message endpoints with measured latency",
               "app.py", "8"],
          ]), ""]
@@ -60,9 +61,16 @@ def main():
           f"FAQs per policy: {', '.join(f'{p} {n}' for p, n in per_pol)}. The 12 graded retrieval questions of "
           "Part D are deliberately not stored as FAQs, so they stay unseen.", "",
           f"Customer columns: {', '.join('`' + c + '`' for c in cust_cols)}.", "",
-          "**Privacy.** All values are synthetic and seeded. Phone numbers are stored only as a masked display value "
-          "(`+91 XXXXX X1234`), there is no street address, and payment information is limited to the preferred "
-          "payment *mode*; no card, UPI or bank account numbers exist anywhere in the project.", "",
+          "**Customer details fetched** (class notes: name, phone, address, age, payment details, purchase frequency): "
+          "`name`, `phone`, `address_line` + `area` + `city` + `pincode`, `customer_age`, payment details "
+          "(`preferred_payment_mode`, `payment_instrument_masked`, `total_spent_inr`, `orders_in_data`, "
+          "`last_order_date`, `avg_order_value_inr`) and `purchase_freq_per_month` (orders in the last 90 days / 3).", "",
+          "**Privacy.** Every value is synthetic and seeded. Phone numbers use the +91 5xxxx xxxxx series, which is not "
+          "allotted to Indian mobiles, so no number can belong to a real person; addresses are invented (only the first "
+          "three PIN digits match the city). Payment instruments are masked (card: network + last four digits; UPI: "
+          "masked handle); no full card, UPI or bank account number is generated or stored anywhere.", "",
+          "Example: `GET /customers/C0861` (all customer details + recent orders):", "",
+          "```json", json.dumps(customer_profile("C0861"), indent=2), "```", "",
           "Example: `GET /orders/ORD000266` (customer + supplier + logistics):", "",
           "```json", json.dumps(prof, indent=2), "```", ""]
 
@@ -162,6 +170,7 @@ def main():
               ["POST /triage", "route one ticket text"],
               ["POST /ask", "chat with the agent; returns answer, tools, ticket, token budget, trace"],
               ["GET /orders/{order_id}", "order with customer, supplier and logistics details"],
+              ["GET /customers/{customer_id}", "customer details (name, phone, address, age, payment, frequency) + recent orders"],
               ["GET /faqs?policy_id=P05", "FAQs from the care database"], ["GET /tickets?session_id=...", "raised tickets"]]),
           "", "`python -m src.chat_client` connects to the running server from a second terminal and chats through "
           "`POST /ask`, printing the answer, tools, ticket and remaining tokens after each message. Real requests and "

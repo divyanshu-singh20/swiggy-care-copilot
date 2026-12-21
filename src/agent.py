@@ -6,8 +6,9 @@ observation. The rule table is documented in docs/agent_report.md.
 """
 import re
 
+from src.agent_store import log_interaction, raise_ticket
 from src.llm import NO_POLICY, build_prompt, mock_llm
-from src.memory import Memory
+from src.memory import Memory, n_tokens
 from src.tools import check_delay_compensation, get_order_details, predict_refund_risk, search_policy
 
 ANY_ORDER_TOKEN = re.compile(r"\bORD\d+\b", re.I)
@@ -16,6 +17,9 @@ LATENESS_WORDS = re.compile(r"\b(late|delay\w*|compensat\w*|credit|wait\w*|on ti
 RECALL_WORDS = re.compile(r"\b(what did i ask|did i ask|asked earlier|earlier|before)\b", re.I)
 FACT_WORDS = re.compile(r"\b(remind me|my name|which order|who am i)\b", re.I)
 GREETING = re.compile(r"^\s*(hi|hello|hey|namaste)\b", re.I)
+COMPLAINT_CATEGORIES = {"wrong_or_missing_item", "food_quality", "payment_failure", "refund_status", "app_or_account"}
+TICKET_MIN_CONFIDENCE = 0.6
+HANDOFF_RESERVE = 60  # tokens kept back so the hand-off reply itself still fits in the budget
 
 RULE_TABLE = [
     ("R0", "message empty or whitespace only", "refuse politely, no tool"),
@@ -28,6 +32,17 @@ RULE_TABLE = [
     ("R5", "asks for name / which order / 'remind me'", "no tool; key facts -> [MEMORY] chunk first"),
     ("R6", "greeting or self-introduction with no question", "no tool; greeting built from key facts [MEMORY]"),
     ("R7", "any other message (a policy question, any category)", "search_policy; refuse if top-1 score < MIN_SCORE"),
+    ("R8", "the session's 10,000-token budget would be exceeded (checked after R0 and again before the answer is "
+           "written: used + prompt + 80-word answer + 60 reserve > budget)",
+     "do not answer; raise_ticket so a care executive continues; tell the customer"),
+]
+TICKET_RULES = [
+    ("T1", "R2/R3 and the order qualifies for P01 compensation (delay >= 30 min)", "raise_ticket (priority high if "
+     "predict_refund_risk says high risk), once per order per session"),
+    ("T2", "R2/R3 and the message is a complaint of another category (classifier confidence >= 0.6)",
+     "raise_ticket with that category, once per order per session"),
+    ("T3", "R7, the message is a statement (no '?') and the classifier is confident (>= 0.6)",
+     "raise_ticket with the predicted category, once per category per session"),
 ]
 
 
@@ -57,16 +72,52 @@ def run_agent(message, session=None):
     recalled = mem.recall(msg, k=2, exclude_turn=turn) if msg.strip() else []
 
     def finish(answer, rule, extra=None):
+        extra = extra or {}
         mem.add_ai(answer)
+        prompt = extra.get("prompt")
+        turn_tokens = (n_tokens(prompt) if prompt else n_tokens(msg)) + n_tokens(answer)
+        mem.tokens_used += turn_tokens
+        ticket = extra.get("ticket")
+        log_interaction(session_id=mem.session_id, turn=turn, message=msg, category=category,
+                        confidence=round(conf, 4), rule=rule, tools=tools, answer=answer,
+                        ticket_id=ticket["ticket_id"] if ticket else None, turn_tokens=turn_tokens,
+                        tokens_used=mem.tokens_used)
         out = {"answer": answer, "trace": trace, "tools_called": tools, "rule": rule, "perceived": perceived,
                "turn": turn, "recalled": [{**r, "score": round(r["score"], 4)} for r in recalled],
-               "memory": {**mem.buffer_stats(), "key_facts": dict(mem.key_facts)}}
-        out.update(extra or {})
+               "memory": {**mem.buffer_stats(), "key_facts": dict(mem.key_facts)},
+               "ticket": ticket,
+               "token_budget": {"turn_tokens": turn_tokens, "used": mem.tokens_used, "limit": mem.token_budget,
+                                "remaining": max(0, mem.token_budget - mem.tokens_used)}}
+        out.update({k: v for k, v in extra.items() if k != "ticket"})
         return out
+
+    def open_ticket(key, cat, order, priority, reason, thought):
+        """Raise one ticket per issue per session; a repeat of the same issue reuses the open ticket."""
+        if key in mem.tickets:
+            trace.append({"thought": thought + " A ticket is already open for this issue; reuse it.",
+                          "action": "reuse_ticket", "action_input": {"key": list(key)},
+                          "observation": mem.tickets[key]})
+            return mem.tickets[key]
+        t = raise_ticket(mem.session_id, cat, msg, order_id=order, priority=priority, reason=reason)
+        tools.append("raise_ticket")
+        trace.append({"thought": thought, "action": "raise_ticket",
+                      "action_input": {"category": cat, "order_id": order, "priority": priority}, "observation": t})
+        mem.tickets[key] = t
+        return t
 
     # ---------------- Reason: validation first
     if not msg.strip():
         return finish(_refuse("the message is empty", "Validation: empty message, nothing to act on.", trace), "R0")
+    def handoff(why):
+        mem.handed_off = True
+        t = open_ticket(("budget",), category or "app_or_account", valid[0] if valid else mem.fact("last_order_id"),
+                        "normal", "customer token budget used up",
+                        f"Budget: {why}; hand over to a person.")
+        return finish(f"This chat has reached its {mem.token_budget:,}-token limit, so I have raised ticket "
+                      f"{t['ticket_id']} and a care executive will continue from here.", "R8", {"ticket": t})
+
+    if getattr(mem, "handed_off", False) or mem.tokens_used + HANDOFF_RESERVE >= mem.token_budget:
+        return handoff(f"{mem.tokens_used} of {mem.token_budget} tokens already used")
     if malformed:
         return finish(_refuse(f"'{malformed[0]}' is not a valid order ID (it must be ORD followed by six digits)",
                               f"Validation: {malformed[0]} is malformed, so no tool may be called.", trace), "R1")
@@ -89,7 +140,7 @@ def run_agent(message, session=None):
     recall_chunks = [{"source": "MEMORY", "text": f"Recalled turn {r['turn']} (similarity {r['score']:.3f}): "
                                                  f"\"{r['text']}\"."} for r in recalled]
     history = mem.history_for_prompt()[:-1]  # the current user turn is the Question section
-    context, sufficient = [], True
+    context, sufficient, ticket = [], True, None
 
     # ---------------- Act
     if rule in ("R2", "R3"):
@@ -121,6 +172,14 @@ def run_agent(message, session=None):
         context = [{"source": "P01", "text": ctext},
                    {"source": "TOOL:get_order_details", "text": str(d)},
                    {"source": "TOOL:predict_refund_risk", "text": str(r)}, facts_chunk] + recall_chunks
+        priority = "high" if r.get("is_high_risk") else "normal"
+        if c["compensation_inr"] > 0:  # T1
+            ticket = open_ticket(("order", order_id), "late_delivery", order_id, priority,
+                                 f"P01 credit of {c['compensation_inr']} INR for a {c['delay_min']}-minute delay",
+                                 f"T1: the order qualifies for P01 compensation; open a {priority}-priority ticket.")
+        elif category in COMPLAINT_CATEGORIES and conf >= TICKET_MIN_CONFIDENCE:  # T2
+            ticket = open_ticket(("order", order_id), category, order_id, priority, f"{category} complaint",
+                                 f"T2: the message is a {category} complaint about {order_id}; open a ticket.")
     elif rule == "R4":
         top = recalled[0]
         trace.append({"thought": "The customer asks about an earlier question; use vector-memory recall.",
@@ -151,14 +210,22 @@ def run_agent(message, session=None):
                       "action": "search_policy", "action_input": {"query": msg}, "observation": s})
         context = [{"source": x["policy_id"], "text": x["text"]} for x in s["results"]] + [facts_chunk] + recall_chunks
         sufficient = s["results"][0]["score"] >= MIN_SCORE
+        if "?" not in msg and category and conf >= TICKET_MIN_CONFIDENCE:  # T3
+            ticket = open_ticket(("category", category), category, None, "normal",
+                                 f"{category} complaint without an order ID",
+                                 f"T3: a {category} complaint statement (confidence {conf:.2f}); open a ticket.")
 
     # ---------------- Observe
     prompt = build_prompt(msg, context, history, sufficient=sufficient)
+    from src.llm import MAX_WORDS
+    need = n_tokens(prompt) + MAX_WORDS
+    if mem.tokens_used + need + HANDOFF_RESERVE > mem.token_budget:  # answering would break the budget
+        return handoff(f"{mem.tokens_used} used, this answer needs up to {need}, limit {mem.token_budget}")
     answer = mock_llm(prompt)
     trace.append({"thought": "Write the answer from the first context chunk only and cite its source.",
                   "action": "mock_llm", "action_input": "prompt (Goal, Context, Constraint, Format, Example)",
                   "observation": answer})
-    return finish(answer, rule, {"prompt": prompt, "refused": answer == NO_POLICY})
+    return finish(answer, rule, {"prompt": prompt, "refused": answer == NO_POLICY, "ticket": ticket})
 
 
 SESSION_SCRIPT = [
@@ -192,6 +259,8 @@ def _comp(res):
 def main():
     import json
     import os
+    import tempfile
+    os.environ.setdefault("SCC_RUNTIME_DB", os.path.join(tempfile.mkdtemp(), "report_runtime.db"))
 
     from src.md import rows_to_md
 
@@ -207,7 +276,9 @@ def main():
                "(P01: >= 60 min -> 100, >= 30 min -> 50, else 0), policy_id 'P01'; or the error"],
               ["predict_refund_risk(order_id)", "order_id, risk_probability from models/model_v2.pkl (features built with "
                "the Part A functions), risk_threshold, is_high_risk, model_version; or the error"],
-              ["search_policy(query)", "query and the top-3 results (policy_id, text, score) from the Part D retriever"]]),
+              ["search_policy(query)", "query and the top-3 results (policy_id, text, score) from the Part D retriever"],
+              ["raise_ticket(...) (class-notes extension)", "ticket_id, order_id, category, priority, status, reason; "
+               "see docs/extensions_report.md for the ticket rules T1-T3"]]),
           ""]
     L += ["## 2. Agent loop and rule table (`src/agent.py`)", "",
           "**Perceive**: raw text, any `ORD...` token found by a regular expression, and the ticket category from "

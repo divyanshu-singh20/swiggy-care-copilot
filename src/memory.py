@@ -4,6 +4,7 @@ import re
 from src.rag import cosine_sim
 
 MAX_CONTEXT_TOKENS = 150  # tokens approximated as whitespace-separated words
+CUSTOMER_TOKEN_BUDGET = 10_000  # class notes, problem 1: all of one customer's queries must fit in 10k tokens
 
 _NAME = re.compile(r"\b(?:I am|I'm|My name is|my name is|i am)\s+([A-Z][a-zA-Z]+)")
 _CITY = re.compile(r"\bfrom\s+([A-Z][a-zA-Z]+)")
@@ -21,7 +22,11 @@ class Memory:
     - vectors: each user turn's embedding with its turn number, searchable with recall()
     """
 
-    def __init__(self):
+    def __init__(self, session_id="default", token_budget=CUSTOMER_TOKEN_BUDGET):
+        self.session_id = session_id
+        self.token_budget = token_budget
+        self.tokens_used = 0      # prompt + answer tokens spent so far in this session
+        self.tickets = {}         # key (order or category) -> ticket record, so one issue gets one ticket
         self.buffer = []
         self.key_facts = {}
         self.vectors = []  # (turn_number, text, vector)

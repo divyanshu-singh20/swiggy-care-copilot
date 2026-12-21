@@ -1,5 +1,103 @@
 {
-  "one_ms": 57.226205939999915,
-  "batch_ms": 101.11290000000395,
-  "diff_mem": 5.551115123125783e-17
+  "one_ms": 61.24420053999984,
+  "batch_ms": 102.33828799999856,
+  "diff_mem": 2.7755575615628914e-17,
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "ms": 1.8498200000180987
+    },
+    {
+      "method": "POST",
+      "path": "/predict-risk",
+      "status": 200,
+      "ms": 107.58566600003405
+    },
+    {
+      "method": "POST",
+      "path": "/predict-risk",
+      "status": 200,
+      "ms": 58.95190600000433
+    },
+    {
+      "method": "POST",
+      "path": "/predict-risk",
+      "status": 422,
+      "ms": 1.773184000001038
+    },
+    {
+      "method": "POST",
+      "path": "/triage",
+      "status": 200,
+      "ms": 3305.2239090000057
+    },
+    {
+      "method": "POST",
+      "path": "/triage",
+      "status": 200,
+      "ms": 13.805858000011995
+    },
+    {
+      "method": "POST",
+      "path": "/triage",
+      "status": 422,
+      "ms": 1.8442919999870355
+    },
+    {
+      "method": "POST",
+      "path": "/ask",
+      "status": 200,
+      "ms": 111.43070299999636
+    },
+    {
+      "method": "POST",
+      "path": "/ask",
+      "status": 200,
+      "ms": 41.054669999994076
+    },
+    {
+      "method": "POST",
+      "path": "/ask",
+      "status": 200,
+      "ms": 28.451496999991832
+    },
+    {
+      "method": "POST",
+      "path": "/ask",
+      "status": 422,
+      "ms": 6.791229999976167
+    },
+    {
+      "method": "POST",
+      "path": "/ask",
+      "status": 200,
+      "ms": 36.38779099998146
+    },
+    {
+      "method": "GET",
+      "path": "/orders/ORD000266",
+      "status": 200,
+      "ms": 3.295431000026383
+    },
+    {
+      "method": "GET",
+      "path": "/orders/ORD999999",
+      "status": 404,
+      "ms": 1.5979379999748744
+    },
+    {
+      "method": "GET",
+      "path": "/faqs?policy_id=P05",
+      "status": 200,
+      "ms": 1.6474459999926694
+    },
+    {
+      "method": "GET",
+      "path": "/tickets?session_id=demo-1",
+      "status": 200,
+      "ms": 1.5951530000393177
+    }
+  ]
 }

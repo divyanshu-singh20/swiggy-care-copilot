@@ -14,7 +14,7 @@ uvicorn app:app --host 127.0.0.1 --port 8000
 
 Times are wall-clock milliseconds measured by the client. The first call to each endpoint includes one-off loading (the risk model on the first /predict-risk, the MiniLM encoder and routing network on the first /triage); later calls show the warm latency.
 
-### GET /health -> HTTP 200 in 1.4 ms
+### GET /health -> HTTP 200 in 1.8 ms
 
 Response:
 
@@ -27,7 +27,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 111.8 ms
+### POST /predict-risk -> HTTP 200 in 107.6 ms
 
 Request:
 
@@ -69,7 +69,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 200 in 57.2 ms
+### POST /predict-risk -> HTTP 200 in 59.0 ms
 
 Request:
 
@@ -111,7 +111,7 @@ Response:
 }
 ```
 
-### POST /predict-risk -> HTTP 422 in 1.6 ms
+### POST /predict-risk -> HTTP 422 in 1.8 ms
 
 Request:
 
@@ -187,7 +187,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 200 in 4786.0 ms
+### POST /triage -> HTTP 200 in 3305.2 ms
 
 Request:
 
@@ -206,7 +206,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 200 in 278.1 ms
+### POST /triage -> HTTP 200 in 13.8 ms
 
 Request:
 
@@ -225,7 +225,7 @@ Response:
 }
 ```
 
-### POST /triage -> HTTP 422 in 2.4 ms
+### POST /triage -> HTTP 422 in 1.8 ms
 
 Request:
 
@@ -257,7 +257,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 159.0 ms
+### POST /ask -> HTTP 200 in 111.4 ms
 
 Request:
 
@@ -277,9 +277,24 @@ Response:
   "tools_called": [
     "get_order_details",
     "check_delay_compensation",
-    "predict_refund_risk"
+    "predict_refund_risk",
+    "raise_ticket"
   ],
   "rule": "R2",
+  "ticket": {
+    "ticket_id": "TKT-000001",
+    "order_id": "ORD000266",
+    "category": "late_delivery",
+    "priority": "high",
+    "status": "open",
+    "reason": "P01 credit of 100 INR for a 104-minute delay"
+  },
+  "token_budget": {
+    "turn_tokens": 328,
+    "used": 328,
+    "limit": 10000,
+    "remaining": 9672
+  },
   "trace": [
     {
       "thought": "Order ORD000266 is found in the message; category 'wrong_or_missing_item'. Look the order up first.",
@@ -328,6 +343,23 @@ Response:
       }
     },
     {
+      "thought": "T1: the order qualifies for P01 compensation; open a high-priority ticket.",
+      "action": "raise_ticket",
+      "action_input": {
+        "category": "late_delivery",
+        "order_id": "ORD000266",
+        "priority": "high"
+      },
+      "observation": {
+        "ticket_id": "TKT-000001",
+        "order_id": "ORD000266",
+        "category": "late_delivery",
+        "priority": "high",
+        "status": "open",
+        "reason": "P01 credit of 100 INR for a 104-minute delay"
+      }
+    },
+    {
       "thought": "Write the answer from the first context chunk only and cite its source.",
       "action": "mock_llm",
       "action_input": "prompt (Goal, Context, Constraint, Format, Example)",
@@ -347,7 +379,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 197.1 ms
+### POST /ask -> HTTP 200 in 41.1 ms
 
 Request:
 
@@ -368,6 +400,13 @@ Response:
     "search_policy"
   ],
   "rule": "R7",
+  "ticket": null,
+  "token_budget": {
+    "turn_tokens": 468,
+    "used": 796,
+    "limit": 10000,
+    "remaining": 9204
+  },
   "trace": [
     {
       "thought": "No order ID; category 'refund_status'. Treat it as a policy question and retrieve.",
@@ -416,7 +455,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 200 in 30.4 ms
+### POST /ask -> HTTP 200 in 28.5 ms
 
 Request:
 
@@ -435,6 +474,13 @@ Response:
   "answer": "Sorry, I can't help with that yet: 'ORD00026' is not a valid order ID (it must be ORD followed by six digits). Please check and send it again.",
   "tools_called": [],
   "rule": "R1",
+  "ticket": null,
+  "token_budget": {
+    "turn_tokens": 31,
+    "used": 827,
+    "limit": 10000,
+    "remaining": 9173
+  },
   "trace": [
     {
       "thought": "Validation: ORD00026 is malformed, so no tool may be called.",
@@ -456,7 +502,7 @@ Response:
 }
 ```
 
-### POST /ask -> HTTP 422 in 7.9 ms
+### POST /ask -> HTTP 422 in 6.8 ms
 
 Request:
 
@@ -487,14 +533,221 @@ Response:
 }
 ```
 
+### POST /ask -> HTTP 200 in 36.4 ms
+
+Request:
+
+```json
+{
+  "message": "The app freezes on the cart page.",
+  "session_id": "demo-1"
+}
+```
+
+Response:
+
+```json
+{
+  "session_id": "demo-1",
+  "answer": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]",
+  "tools_called": [
+    "search_policy",
+    "raise_ticket"
+  ],
+  "rule": "R7",
+  "ticket": {
+    "ticket_id": "TKT-000002",
+    "order_id": null,
+    "category": "app_or_account",
+    "priority": "normal",
+    "status": "open",
+    "reason": "app_or_account complaint without an order ID"
+  },
+  "token_budget": {
+    "turn_tokens": 531,
+    "used": 1358,
+    "limit": 10000,
+    "remaining": 8642
+  },
+  "trace": [
+    {
+      "thought": "No order ID; category 'app_or_account'. Treat it as a policy question and retrieve.",
+      "action": "search_policy",
+      "action_input": {
+        "query": "The app freezes on the cart page."
+      },
+      "observation": {
+        "query": "The app freezes on the cart page.",
+        "results": [
+          {
+            "policy_id": "P10",
+            "text": "P10 - App Problems. For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number.",
+            "score": 0.5479
+          },
+          {
+            "policy_id": "P07",
+            "text": "P07 - Order Cancellation. An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled.",
+            "score": 0.1507
+          },
+          {
+            "policy_id": "P06",
+            "text": "P06 - Cash on Delivery Rules. Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.",
+            "score": 0.1472
+          }
+        ]
+      }
+    },
+    {
+      "thought": "T3: a app_or_account complaint statement (confidence 0.98); open a ticket.",
+      "action": "raise_ticket",
+      "action_input": {
+        "category": "app_or_account",
+        "order_id": null,
+        "priority": "normal"
+      },
+      "observation": {
+        "ticket_id": "TKT-000002",
+        "order_id": null,
+        "category": "app_or_account",
+        "priority": "normal",
+        "status": "open",
+        "reason": "app_or_account complaint without an order ID"
+      }
+    },
+    {
+      "thought": "Write the answer from the first context chunk only and cite its source.",
+      "action": "mock_llm",
+      "action_input": "prompt (Goal, Context, Constraint, Format, Example)",
+      "observation": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number. [P10]"
+    }
+  ],
+  "memory": {
+    "buffer_turns": 8,
+    "view_turns": 6,
+    "view_tokens": 115,
+    "total_tokens": 163,
+    "dropped": 2,
+    "key_facts": {
+      "last_order_id": "ORD000266"
+    }
+  }
+}
+```
+
+### GET /orders/ORD000266 -> HTTP 200 in 3.3 ms
+
+Response:
+
+```json
+{
+  "order_id": "ORD000266",
+  "order_date": "2026-05-08",
+  "order_hour": 22,
+  "cuisine_category": "North Indian",
+  "payment_mode": "UPI",
+  "items_count": 2,
+  "order_value_inr": 406,
+  "customer_id": "C0861",
+  "customer_name": "Vikram Das",
+  "phone_masked": "+91 XXXXX X9170",
+  "city": "Bengaluru",
+  "membership_level": "Gold",
+  "preferred_payment_mode": "UPI",
+  "purchase_freq_per_month": 5.0,
+  "customer_tenure_days": 899,
+  "restaurant_id": "R005",
+  "restaurant_name": "Bengaluru North Indian Kitchen",
+  "restaurant_avg_rating": 4.06,
+  "delivery_partner_id": "DP-BEN-008",
+  "delivery_distance_km": 2.5,
+  "promised_eta_min": 30,
+  "actual_delivery_min": 134,
+  "delay_min": 104,
+  "weather": "Clear",
+  "on_time": 0
+}
+```
+
+### GET /orders/ORD999999 -> HTTP 404 in 1.6 ms
+
+Response:
+
+```json
+{
+  "detail": "order ORD999999 not found"
+}
+```
+
+### GET /faqs?policy_id=P05 -> HTTP 200 in 1.6 ms
+
+Response:
+
+```json
+{
+  "policy_id": "P05",
+  "faqs": [
+    {
+      "faq_id": "F051",
+      "policy_id": "P05",
+      "title": "P05 - Failed Payments with Amount Deducted",
+      "question": "My bank was charged but there is no order, when will I get it back?"
+    },
+    {
+      "faq_id": "F052",
+      "policy_id": "P05",
+      "title": "P05 - Failed Payments with Amount Deducted",
+      "question": "Payment failed but money was deducted, what should I do?"
+    },
+    {
+      "faq_id": "F053",
+      "policy_id": "P05",
+      "title": "P05 - Failed Payments with Amount Deducted",
+      "question": "What if the reversal does not come in 48 hours?"
+    }
+  ]
+}
+```
+
+### GET /tickets?session_id=demo-1 -> HTTP 200 in 1.6 ms
+
+Response:
+
+```json
+{
+  "session_id": "demo-1",
+  "tickets": [
+    {
+      "ticket_id": "TKT-000001",
+      "created_at": "2026-12-21T11:26:45+00:00",
+      "session_id": "demo-1",
+      "order_id": "ORD000266",
+      "category": "late_delivery",
+      "priority": "high",
+      "status": "open",
+      "reason": "P01 credit of 100 INR for a 104-minute delay"
+    },
+    {
+      "ticket_id": "TKT-000002",
+      "created_at": "2026-12-21T11:26:46+00:00",
+      "session_id": "demo-1",
+      "order_id": null,
+      "category": "app_or_account",
+      "priority": "normal",
+      "status": "open",
+      "reason": "app_or_account complaint without an order ID"
+    }
+  ]
+}
+```
+
 ## Batch versus real-time prediction
 
 | mode | measured | ms per order |
 |---|---|---|
-| real-time `predict_one` (100 calls) | 5722.6 ms total | 57.226 |
-| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 101.1 ms total | 0.0253 |
+| real-time `predict_one` (100 calls) | 6124.4 ms total | 61.244 |
+| batch `predict_batch` (4,000 orders, incl. CSV read and write) | 102.3 ms total | 0.0256 |
 
-Average time of one `predict_one` call: **57.226 ms**. One `predict_batch` call over all 4000 orders: **101.1 ms** (39560 orders per second). Agreement on 20 orders: largest in-memory difference 5.55e-17 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
+Average time of one `predict_one` call: **61.244 ms**. One `predict_batch` call over all 4000 orders: **102.3 ms** (39086 orders per second). Agreement on 20 orders: largest in-memory difference 2.78e-17 (<= 1e-9), written CSV 4.98e-13 (<= 1e-6). 537 of 4000 orders are at or above RISK_THRESHOLD = 0.2.
 
 Which mode fits which care use case:
 

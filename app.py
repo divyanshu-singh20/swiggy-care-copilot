@@ -2,15 +2,18 @@
 
 Start:  uvicorn app:app --host 127.0.0.1 --port 8000
 """
+import re
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.agent import run_agent
+from src.agent_store import list_tickets
+from src.care_db import faqs_for, order_profile
 from src.memory import Memory
 from src.predict import DEFAULT_VERSION, RISK_THRESHOLD, load_model, predict_one
 from src.text import classify_ticket
@@ -116,7 +119,27 @@ def triage(ticket: TicketIn):
 
 @app.post("/ask", summary="Chat with the care agent: {\"message\": ..., \"session_id\": ...}")
 def ask(req: AskIn):
-    mem = SESSIONS.setdefault(req.session_id, Memory())
+    mem = SESSIONS.setdefault(req.session_id, Memory(session_id=req.session_id))
     r = run_agent(req.message, mem)
     return {"session_id": req.session_id, "answer": r["answer"], "tools_called": r["tools_called"], "rule": r["rule"],
-            "trace": r["trace"], "memory": r["memory"]}
+            "ticket": r["ticket"], "token_budget": r["token_budget"], "trace": r["trace"], "memory": r["memory"]}
+
+
+@app.get("/orders/{order_id}", summary="Order profile: customer, supplier (restaurant) and logistics details")
+def get_order(order_id: str):
+    if not re.match(r"^ORD\d{6}$", order_id):
+        raise HTTPException(status_code=422, detail="order_id must be ORD followed by six digits")
+    prof = order_profile(order_id)
+    if prof is None:
+        raise HTTPException(status_code=404, detail=f"order {order_id} not found")
+    return prof
+
+
+@app.get("/faqs", summary="Frequently asked questions from the care database (optionally for one policy)")
+def get_faqs(policy_id: Optional[str] = Query(default=None, pattern=r"^P\d{2}$")):
+    return {"policy_id": policy_id, "faqs": faqs_for(policy_id)}
+
+
+@app.get("/tickets", summary="Tickets the agent has raised (optionally for one session)")
+def get_tickets(session_id: Optional[str] = Query(default=None, max_length=64)):
+    return {"session_id": session_id, "tickets": list_tickets(session_id)}

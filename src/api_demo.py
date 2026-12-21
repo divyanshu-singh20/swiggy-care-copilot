@@ -31,7 +31,9 @@ def main():
     from src.md import rows_to_md
     from src.predict import RISK_THRESHOLD, predict_batch, predict_one
 
-    proc = subprocess.Popen(SERVER_CMD, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    import tempfile
+    env = dict(os.environ, SCC_RUNTIME_DB=os.path.join(tempfile.mkdtemp(), "api_demo_runtime.db"))
+    proc = subprocess.Popen(SERVER_CMD, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     try:
         client = httpx.Client(base_url=BASE, timeout=120)
         for _ in range(120):
@@ -62,6 +64,11 @@ def main():
         call("POST", "/ask", {"message": "How long does a card refund take?", "session_id": "demo-1"})
         call("POST", "/ask", {"message": "Where is ORD00026?", "session_id": "demo-1"})
         call("POST", "/ask", {"session_id": "demo-2"})
+        call("POST", "/ask", {"message": "The app freezes on the cart page.", "session_id": "demo-1"})
+        call("GET", "/orders/ORD000266")
+        call("GET", "/orders/ORD999999")
+        call("GET", "/faqs?policy_id=P05")
+        call("GET", "/tickets?session_id=demo-1")
     finally:
         proc.terminate()
         proc.wait(timeout=30)
@@ -117,7 +124,8 @@ def main():
           "  or a ticket just arrived: one order must be scored in milliseconds so the agent can answer and route now.",
           "- Ticket routing is always real-time; refund-risk dashboards and retraining checks are batch.", ""]
     open(os.path.join("docs", "api_log.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
-    json.dump({"one_ms": one_total / 100 * 1000, "batch_ms": batch_total * 1000, "diff_mem": diff_mem},
+    json.dump({"one_ms": one_total / 100 * 1000, "batch_ms": batch_total * 1000, "diff_mem": diff_mem,
+               "calls": [{"method": c["method"], "path": c["path"], "status": c["status"], "ms": c["ms"]} for c in calls]},
               open(os.path.join("data", "processed", "api_results.json"), "w"), indent=2)
     for c in calls:
         print(c["method"], c["path"], c["status"], round(c["ms"], 1))
